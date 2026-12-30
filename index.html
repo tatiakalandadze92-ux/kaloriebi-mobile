@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>კალორიების კალკულატორი</title>
+  <meta name="theme-color" content="#0B6E5C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="კალორიები" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <style>
+    :root {
+      --primary: #0B6E5C;
+      --primary-dark: #064E3B;
+      --lime: #7CCF1D;
+      --coral: #FF6B4A;
+      --amber: #F59E0B;
+      --bg: #F4F8F6;
+      --card: #FFFFFF;
+      --text: #132A25;
+      --muted: #5A746C;
+      --border: #E1EBE6;
+      --nav-h: 68px;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Georgian", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    body {
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px);
+    }
+    .app-shell {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    /* Top Header */
+    .topbar {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 65%, #11967B 100%);
+      color: #FFF;
+      padding: calc(14px + env(safe-area-inset-top)) 16px 18px 16px;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
+      box-shadow: 0 8px 24px rgba(11, 110, 92, 0.18);
+    }
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand img {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.1);
+    }
+    .brand-title { font-size: 1.08rem; font-weight: 800; line-height: 1.15; }
+    .brand-sub { font-size: 0.72rem; color: #D1FAE5; }
+    .date-pill {
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(255,255,255,0.16);
+      border-radius: 999px;
+      padding: 4px 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .date-pill button {
+      border: 0; background: transparent; color: #FFF;
+      font-size: 1rem; font-weight: 700; padding: 2px 7px; cursor: pointer;
+    }
+    /* Summary Ring inside header */
+    .hero-summary {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 14px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 18px;
+      padding: 12px 14px;
+    }
+    .ring-wrap { position: relative; width: 78px; height: 78px; flex-shrink: 0; }
+    .ring-text {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      font-weight: 800; font-size: 1rem; line-height: 1.1;
+    }
+    .ring-text small { font-size: 0.62rem; font-weight: 600; color: #D1FAE5; }
+    .hero-stats { flex: 1; min-width: 0; }
+    .hero-kpi {
+      display: flex; justify-content: space-between;
+      font-size: 0.8rem; margin-bottom: 6px;
+    }
+    .hero-kpi b { font-size: 0.9rem; }
+    .mini-macros {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-top: 8px;
+    }
+    .mm-label { font-size: 0.66rem; color: #D1FAE5; display: flex; justify-content: space-between; }
+    .mm-track { height: 5px; background: rgba(255,255,255,0.22); border-radius: 99px; margin-top: 3px; overflow: hidden; }
+    .mm-fill { height: 100%; border-radius: 99px; }
+
+    /* Main Content */
+    .content { padding: 14px 14px 0 14px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.16s ease; }
+    @keyframes fadeIn { from { opacity: 0.4; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 2px 10px rgba(19,42,37,0.04);
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 0.96rem; font-weight: 800; color: var(--text);
+      margin: 0 0 8px 0; display: flex; align-items: center; justify-content: space-between;
+    }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+
+    input[type="text"], input[type="number"], input[type="password"], select {
+      width: 100%;
+      border: 1.5px solid #D5E2DC;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #FFF;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+    label.field-lbl {
+      display: block; font-size: 0.78rem; font-weight: 700;
+      color: #2B4942; margin: 8px 0 4px 0;
+    }
+    .btn {
+      border: 0; border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.92rem; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.08s ease, opacity 0.12s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #FFF; width: 100%; }
+    .btn-soft { background: #EAF4F0; color: var(--primary); }
+    .btn-danger { background: #FEECEC; color: #C63B25; }
+    .btn-coral { background: var(--coral); color: #FFF; width: 100%; }
+    .btn-sm { padding: 7px 10px; font-size: 0.8rem; border-radius: 10px; }
+
+    /* Chips */
+    .chips {
+      display: flex; gap: 6px; overflow-x: auto; padding: 8px 2px 4px 2px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0;
+      border: 1px solid #D5E2DC;
+      background: #FFF;
+      color: #2B4942;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: #FFF; border-color: var(--primary); }
+
+    /* Food List */
+    .food-item {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 11px 12px;
+      background: #FFF;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .food-item:active { background: #F0F7F4; }
+    .food-name { font-size: 0.9rem; font-weight: 700; line-height: 1.25; }
+    .food-meta { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .food-kcal {
+      text-align: right; flex-shrink: 0;
+      font-weight: 800; color: var(--primary); font-size: 0.98rem;
+    }
+    .food-kcal small { display: block; font-size: 0.65rem; font-weight: 600; color: var(--muted); }
+
+    /* Quick Calculator Card */
+    .calc-sheet {
+      border: 2px solid #B7D9CE;
+      background: #FFFFFF;
+    }
+    .calc-big-kcal { font-size: 2rem; font-weight: 800; color: var(--primary); margin: 4px 0; }
+    .macro-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    .pill { background: var(--bg); border-radius: 10px; padding: 8px 6px; text-align: center; }
+    .pill b { display: block; font-size: 0.95rem; }
+    .pill span { font-size: 0.7rem; color: var(--muted); }
+    .gram-presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 8px 0; }
+    .gram-presets button {
+      border: 1px solid #D5E2DC; background: #F4F8F6; color: var(--text);
+      border-radius: 9px; padding: 7px 2px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+    }
+    .gram-presets button.active { background: var(--primary); color: #FFF; border-color: var(--primary); }
+    .hint {
+      background: #FFF7ED; border-left: 3px solid var(--coral);
+      padding: 6px 10px; border-radius: 8px; font-size: 0.76rem; color: #7C2D12; margin-top: 8px;
+    }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .row4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+    /* Log Meals */
+    .meal-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #EAF4F0; color: var(--primary);
+      padding: 7px 11px; border-radius: 10px;
+      font-weight: 800; font-size: 0.82rem; margin: 10px 0 6px 0;
+    }
+    .log-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 8px 4px; border-bottom: 1px solid #EEF3F0;
+    }
+    .log-row:last-child { border-bottom: 0; }
+    .log-info { flex: 1; min-width: 0; }
+    .log-name { font-size: 0.86rem; font-weight: 700; }
+    .log-sub { font-size: 0.72rem; color: var(--muted); }
+    .log-kcal { font-weight: 800; font-size: 0.88rem; color: var(--text); white-space: nowrap; }
+    .icon-del {
+      border: 0; background: #FEECEC; color: #C63B25;
+      width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; flex-shrink: 0;
+    }
+
+    /* Water */
+    .water-bar { height: 10px; background: #E3F0EC; border-radius: 99px; overflow: hidden; margin: 8px 0 10px 0; }
+    .water-fill { height: 100%; background: linear-gradient(90deg, #0B6E5C, #38BDF8); border-radius: 99px; transition: width 0.25s; }
+
+    /* Photo Scanner */
+    .photo-preview {
+      width: 100%; max-height: 260px; object-fit: cover;
+      border-radius: 14px; border: 1px solid var(--border); margin: 10px 0;
+    }
+    .ai-item {
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; margin-bottom: 8px; background: #FAFDFB;
+    }
+    .ai-item-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: #FFFFFF;
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      box-shadow: 0 -4px 18px rgba(19,42,37,0.06);
+      z-index: 50;
+    }
+    .nav-btn {
+      border: 0; background: transparent;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; font-size: 0.68rem; font-weight: 700; color: #6B827B; cursor: pointer;
+    }
+    .nav-btn span.ico { font-size: 1.25rem; line-height: 1; }
+    .nav-btn.active { color: var(--primary); }
+    .nav-btn.active span.ico { transform: scale(1.1); }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px);
+      transform: translateX(-50%) translateY(20px);
+      background: #064E3B; color: #FFF;
+      padding: 10px 18px; border-radius: 999px;
+      font-size: 0.84rem; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: all 0.22s ease;
+      z-index: 100; max-width: 92vw; text-align: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .badge-info {
+      background: #EBF5F2; color: var(--primary-dark);
+      padding: 9px 11px; border-radius: 10px; font-size: 0.77rem; line-height: 1.38; margin-bottom: 10px;
+    }
+    .chart-box { width: 100%; overflow-x: auto; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="logo" />
+        <div>
+          <div class="brand-title">კალორიების კალკულატორი</div>
+          <div class="brand-sub">მობილური ვერსია · დიეტის დღიური</div>
+        </div>
+      </div>
+      <div class="date-pill">
+        <button id="prevDayBtn" aria-label="წინა დღე">‹</button>
+        <span id="dateLabel">--.--</span>
+        <button id="nextDayBtn" aria-label="შემდეგი დღე">›</button>
+      </div>
+    </div>
+
+    <div class="hero-summary">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 80 80" width="78" height="78">
+          <circle cx="40" cy="40" r="33" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="8"/>
+          <circle id="ringArc" cx="40" cy="40" r="33" fill="none" stroke="#7CCF1D" stroke-width="8"
+            stroke-linecap="round" transform="rotate(-90 40 40)"
+            stroke-dasharray="207.35" stroke-dashoffset="207.35"/>
+        </svg>
+        <div class="ring-text">
+          <span id="ringVal">1800</span>
+          <small id="ringLbl">დარჩა</small>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-kpi"><span>🎯 ნორმა: <b id="hdrGoal">1800</b></span><span>🍽️ მიღებული: <b id="hdrConsumed">0</b></span></div>
+        <div class="hero-kpi"><span>💧 წყალი: <b id="hdrWater">0 მლ</b></span><span id="hdrPct">0%</span></div>
+        <div class="mini-macros">
+          <div>
+            <div class="mm-label"><span>ცილა</span><span id="mmP">0</span></div>
+            <div class="mm-track"><div id="mmPBar" class="mm-fill" style="background:#7CCF1D;width:0%"></div></div>
+          </div>
+          <div>
+            <div class="mm-label"><span>ცხიმი</span><span id="mmF">0</span></div>
+            <div class="mm-track"><div id="mmFBar" class="mm-fill" style="background:#FBBF24;width:0%"></div></div>
+          </div>
+          <div>
+            <div class="mm-label"><span>ნახშ.</span><span id="mmC">0</span></div>
+            <div class="mm-track"><div id="mmCBar" class="mm-fill" style="background:#FF8A70;width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="content">
+    <!-- TAB 1: SEARCH & ADD -->
+    <section id="tab-search" class="tab-panel active">
+      <div class="card">
+        <input type="text" id="searchInput" placeholder="🔎 მოძებნე (მაგ: ქათამი, ვაშლი, ხაჭაპური, banana)..." />
+        <div id="catChips" class="chips"></div>
+      </div>
+
+      <div id="calcSheet" class="card calc-sheet" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div>
+            <div id="selCat" class="muted" style="font-weight:700;color:var(--primary);"></div>
+            <div id="selName" style="font-size:1.05rem;font-weight:800;"></div>
+          </div>
+          <button id="closeCalcBtn" class="btn btn-soft btn-sm">✕</button>
+        </div>
+        <div class="calc-big-kcal"><span id="calcKcal">0</span> <small style="font-size:0.9rem;color:var(--muted);">კკალ</small></div>
+        <div class="muted" id="calcSub">100 გრამში: 0 კკალ</div>
+        <div class="macro-pills">
+          <div class="pill"><b id="calcP">0 გ</b><span>ცილა</span></div>
+          <div class="pill"><b id="calcF">0 გ</b><span>ცხიმი</span></div>
+          <div class="pill"><b id="calcC">0 გ</b><span>ნახშ.</span></div>
+        </div>
+        <div class="gram-presets" id="gramPresets">
+          <button data-g="30">30გ</button>
+          <button data-g="50">50გ</button>
+          <button data-g="100" class="active">100გ</button>
+          <button data-g="150">150გ</button>
+          <button data-g="200">200გ</button>
+          <button data-g="250">250გ</button>
+        </div>
+        <div class="row2" style="margin-bottom:10px;">
+          <div>
+            <label class="field-lbl">წონა (გრამი / მლ)</label>
+            <input type="number" id="gramsInput" min="1" max="5000" step="5" value="100" />
+          </div>
+          <div>
+            <label class="field-lbl">კვების ტიპი</label>
+            <select id="mealSelect">
+              <option value="საუზმე">🌅 საუზმე</option>
+              <option value="სადილი">☀️ სადილი</option>
+              <option value="ვახშამი">🌙 ვახშამი</option>
+              <option value="წახემსება">🍎 წახემსება</option>
+            </select>
+          </div>
+        </div>
+        <button id="addLogBtn" class="btn btn-primary">➕ დღიურში დამატება</button>
+        <div id="selHint" class="hint" style="display:none;"></div>
+      </div>
+
+      <div id="foodCount" class="muted" style="margin:0 4px 6px 4px;font-weight:600;"></div>
+      <div id="foodList"></div>
+    </section>
+
+    <!-- TAB 2: DAILY LOG -->
+    <section id="tab-log" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>💧 წყლის კონტროლი</span>
+          <span id="waterText" class="muted" style="font-weight:700;">0 / 2000 მლ</span>
+        </div>
+        <div class="water-bar"><div id="waterFill" class="water-fill" style="width:0%"></div></div>
+        <div class="row4">
+          <button class="btn btn-soft btn-sm" data-water="250">+250</button>
+          <button class="btn btn-soft btn-sm" data-water="500">+500</button>
+          <button class="btn btn-soft btn-sm" data-water="-250">-250</button>
+          <button class="btn btn-danger btn-sm" data-water="reset">0</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📋 დღის კვება</span>
+          <button id="copyPrevBtn" class="btn btn-soft btn-sm">გუშინდელი</button>
+        </div>
+        <div id="logContainer"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PHOTO AI SCANNER -->
+    <section id="tab-photo" class="tab-panel">
+      <div class="card">
+        <div class="card-title"><span>📸 საკვების ფოტოთი დათვლა (AI)</span></div>
+        <div class="badge-info">
+          გადაუღე საკვებს ფოტო და <b>Gemini Vision AI</b> შეაფასებს პროდუქტს, გრამობას და კალორიებს (±15–30% სიზუსტით). დამატებამდე შეგიძლია გრამობა ხელით შეასწორო.
+        </div>
+        <div id="noKeyHint" class="badge-info" style="background:#FFF7ED;color:#7C2D12;">
+          ⚠️ ფოტოს გასაანალიზებლად ჯერ ჩასვი შენი Gemini API გასაღები ტაბში <b>„მიზანი“</b> (ინახება მხოლოდ შენს ტელეფონში).
+        </div>
+        <div class="row2">
+          <label class="btn btn-primary" style="cursor:pointer;">
+            📷 კამერა
+            <input type="file" id="camInput" accept="image/*" capture="environment" style="display:none;" />
+          </label>
+          <label class="btn btn-soft" style="cursor:pointer;">
+            🖼️ გალერეა
+            <input type="file" id="galInput" accept="image/*" style="display:none;" />
+          </label>
+        </div>
+        <img id="photoPreview" class="photo-preview" style="display:none;" alt="food preview" />
+        <button id="analyzeBtn" class="btn btn-coral" style="display:none;margin-top:6px;">✨ კალორიების ამოცნობა</button>
+        <div id="aiStatus" class="muted" style="margin-top:8px;text-align:center;font-weight:700;"></div>
+      </div>
+
+      <div id="aiResultsCard" class="card" style="display:none;">
+        <div class="card-title"><span>🍽️ ამოცნობილი საკვები</span></div>
+        <div id="aiNotes" class="muted" style="margin-bottom:8px;"></div>
+        <label class="field-lbl">რომელ კვებაში დაემატოს?</label>
+        <select id="aiMealSelect" style="margin-bottom:10px;">
+          <option value="საუზმე">🌅 საუზმე</option>
+          <option value="სადილი">☀️ სადილი</option>
+          <option value="ვახშამი">🌙 ვახშამი</option>
+          <option value="წახემსება">🍎 წახემსება</option>
+        </select>
+        <div id="aiItemsList"></div>
+        <button id="aiAddAllBtn" class="btn btn-primary" style="margin-top:6px;">➕ ყველას დამატება დღიურში</button>
+      </div>
+    </section>
+
+    <!-- TAB 4: STATS -->
+    <section id="tab-stats" class="tab-panel">
+      <div class="card">
+        <div class="card-title"><span>📊 კალორიების ისტორია</span></div>
+        <div class="chips" id="periodChips">
+          <button class="chip active" data-days="7">7 დღე</button>
+          <button class="chip" data-days="14">14 დღე</button>
+          <button class="chip" data-days="30">30 დღე</button>
+        </div>
+        <div class="row3" style="margin:10px 0;">
+          <div class="pill"><b id="statAvgKcal">—</b><span>საშ. კკალ</span></div>
+          <div class="pill"><b id="statAvgP">—</b><span>საშ. ცილა</span></div>
+          <div class="pill"><b id="statAvgW">—</b><span>საშ. წყალი</span></div>
+        </div>
+        <div class="chart-box" id="chartContainer"></div>
+        <div class="muted" style="margin-top:6px;">წყვეტილი ხაზი — დღიური ნორმა. ნარინჯისფერი — გადაჭარბება.</div>
+      </div>
+      <div class="card">
+        <button id="exportCsvBtn" class="btn btn-soft" style="width:100%;">📥 დღიურის ჩამოტვირთვა (CSV)</button>
+      </div>
+    </section>
+
+    <!-- TAB 5: SETTINGS & CUSTOM FOODS -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <div class="card-title"><span>🎯 დღიური ნორმის კალკულატორი (BMR/TDEE)</span></div>
+        <div class="row2">
+          <div>
+            <label class="field-lbl">სქესი</label>
+            <select id="profSex">
+              <option value="ქალი">ქალი</option>
+              <option value="მამაკაცი">მამაკაცი</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl">ასაკი</label>
+            <input type="number" id="profAge" min="14" max="100" value="30" />
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label class="field-lbl">წონა (კგ)</label>
+            <input type="number" id="profWeight" min="30" max="250" step="0.5" value="68" />
+          </div>
+          <div>
+            <label class="field-lbl">სიმაღლე (სმ)</label>
+            <input type="number" id="profHeight" min="120" max="230" value="168" />
+          </div>
+        </div>
+        <label class="field-lbl">აქტივობა</label>
+        <select id="profActivity">
+          <option value="1.2">მჯდომარე</option>
+          <option value="1.375">მსუბუქი (1-3 ვარჯიში/კვირა)</option>
+          <option value="1.55" selected>ზომიერი (3-5 ვარჯიში/კვირა)</option>
+          <option value="1.725">აქტიური (6-7 ვარჯიში/კვირა)</option>
+          <option value="1.9">ძალიან აქტიური</option>
+        </select>
+        <label class="field-lbl">მიზანი</label>
+        <select id="profGoal">
+          <option value="-500">წონის სწრაფი დაკლება (-500 კკალ)</option>
+          <option value="-350" selected>წონის დაკლება (ზომიერი -350)</option>
+          <option value="0">წონის შენარჩუნება</option>
+          <option value="300">წონის მომატება (+300 კკალ)</option>
+        </select>
+        <button id="calcGoalBtn" class="btn btn-primary" style="margin-top:10px;">⚡ გამოთვლა და დაყენება</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>✏️ მიზნების ხელით შეცვლა</span></div>
+        <div class="row2">
+          <div><label class="field-lbl">კკალ / დღე</label><input type="number" id="setKcal" min="1000" max="6000" step="50" /></div>
+          <div><label class="field-lbl">წყალი (მლ)</label><input type="number" id="setWater" min="500" max="6000" step="250" /></div>
+        </div>
+        <div class="row3">
+          <div><label class="field-lbl">ცილა (გ)</label><input type="number" id="setP" /></div>
+          <div><label class="field-lbl">ცხიმი (გ)</label><input type="number" id="setF" /></div>
+          <div><label class="field-lbl">ნახშ. (გ)</label><input type="number" id="setC" /></div>
+        </div>
+        <button id="saveGoalsBtn" class="btn btn-soft" style="width:100%;margin-top:10px;">💾 შენახვა</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🔑 Gemini API (ფოტოთი დათვლისთვის)</span></div>
+        <label class="field-lbl">API Key (ინახება მხოლოდ შენს ტელეფონში)</label>
+        <input type="password" id="geminiKey" placeholder="AIza..." />
+        <label class="field-lbl">მოდელი</label>
+        <select id="geminiModel">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+          <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+        </select>
+        <button id="saveApiBtn" class="btn btn-soft" style="width:100%;margin-top:10px;">💾 API პარამეტრების შენახვა</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>➕ საკუთარი პროდუქტის დამატება (100გ)</span></div>
+        <input type="text" id="cfName" placeholder="პროდუქტის სახელი *" />
+        <div class="row2">
+          <div><label class="field-lbl">კკალ / 100გ</label><input type="number" id="cfKcal" value="100" /></div>
+          <div><label class="field-lbl">კატეგორია</label><input type="text" id="cfCat" value="სხვა" /></div>
+        </div>
+        <div class="row3">
+          <div><label class="field-lbl">ცილა</label><input type="number" id="cfP" value="0" step="0.5" /></div>
+          <div><label class="field-lbl">ცხიმი</label><input type="number" id="cfF" value="0" step="0.5" /></div>
+          <div><label class="field-lbl">ნახშ.</label><input type="number" id="cfC" value="0" step="0.5" /></div>
+        </div>
+        <button id="addCustomFoodBtn" class="btn btn-primary" style="margin-top:10px;">➕ ბაზაში დამატება</button>
+        <div id="customFoodsList" style="margin-top:10px;"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="search"><span class="ico">🔍</span><span>ძებნა</span></button>
+  <button class="nav-btn" data-tab="log"><span class="ico">📋</span><span>დღიური</span></button>
+  <button class="nav-btn" data-tab="photo"><span class="ico">📸</span><span>ფოტო</span></button>
+  <button class="nav-btn" data-tab="stats"><span class="ico">📊</span><span>გრაფიკი</span></button>
+  <button class="nav-btn" data-tab="settings"><span class="ico">⚙️</span><span>მიზანი</span></button>
+</nav>
+
+<div id="toast" class="toast"></div>
+
+<script src="./foods.js"></script>
+<script>
+(() => {
+  const STORE_KEY = "kaloriebi_mobile_state_v1";
+  const MEALS = ["საუზმე", "სადილი", "ვახშამი", "წახემსება"];
+  const MEAL_ICO = { "საუზმე": "🌅", "სადილი": "☀️", "ვახშამი": "🌙", "წახემსება": "🍎" };
+
+  const defaultState = () => ({
+    settings: {
+      daily_kcal: 1800, protein_g: 120, fat_g: 60, carbs_g: 195, water_goal_ml: 2000,
+      gemini_api_key: "", gemini_model: "gemini-3.5-flash-lite"
+    },
+    customFoods: [],
+    logs: {},
+    water: {}
+  });
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return defaultState();
+      const s = JSON.parse(raw);
+      return {
+        ...defaultState(),
+        ...s,
+        settings: { ...defaultState().settings, ...(s.settings || {}) },
+        customFoods: s.customFoods || [],
+        logs: s.logs || {},
+        water: s.water || {}
+      };
+    } catch { return defaultState(); }
+  }
+
+  let state = loadState();
+  function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+  function allFoods() { return [...state.customFoods, ...(window.SEED_FOODS || [])]; }
+  function isoDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+  function fmtLabel(d) {
+    const today = isoDate(new Date());
+    if (isoDate(d) === today) return "დღეს";
+    return `${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}`;
+  }
+
+  let currentDate = new Date();
+  let selectedCat = "ყველა";
+  let selectedFood = null;
+  let statDays = 7;
+  let photoBase64 = "";
+  let aiItems = [];
+
+  const $ = (id) => document.getElementById(id);
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function sumEntries(arr) {
+    return arr.reduce((a, e) => ({
+      kcal: a.kcal + (+e.kcal || 0),
+      protein: a.protein + (+e.protein || 0),
+      fat: a.fat + (+e.fat || 0),
+      carbs: a.carbs + (+e.carbs || 0)
+    }), { kcal: 0, protein: 0, fat: 0, carbs: 0 });
+  }
+
+  function renderHeader() {
+    const iso = isoDate(currentDate);
+    $("dateLabel").textContent = fmtLabel(currentDate);
+    const s = state.settings;
+    const goal = Math.max(1, +s.daily_kcal || 1800);
+    const entries = state.logs[iso] || [];
+    const tot = sumEntries(entries);
+    const rem = Math.round(goal - tot.kcal);
+    const pct = Math.min(100, (tot.kcal / goal) * 100);
+    const water = +(state.water[iso] || 0);
+
+    $("hdrGoal").textContent = goal;
+    $("hdrConsumed").textContent = Math.round(tot.kcal);
+    $("hdrWater").textContent = `${water} მლ`;
+    $("hdrPct").textContent = `${Math.round(tot.kcal / goal * 100)}%`;
+
+    const circ = 2 * Math.PI * 33;
+    const arc = $("ringArc");
+    arc.style.strokeDashoffset = circ * (1 - pct / 100);
+    arc.style.stroke = rem < 0 ? "#FF6B4A" : (pct >= 85 ? "#FBBF24" : "#7CCF1D");
+    $("ringVal").textContent = rem < 0 ? `+${Math.abs(rem)}` : rem;
+    $("ringLbl").textContent = rem < 0 ? "მეტია" : "დარჩა";
+
+    $("mmP").textContent = `${Math.round(tot.protein)}/${s.protein_g}`;
+    $("mmF").textContent = `${Math.round(tot.fat)}/${s.fat_g}`;
+    $("mmC").textContent = `${Math.round(tot.carbs)}/${s.carbs_g}`;
+    $("mmPBar").style.width = `${Math.min(100, tot.protein / Math.max(1, s.protein_g) * 100)}%`;
+    $("mmFBar").style.width = `${Math.min(100, tot.fat / Math.max(1, s.fat_g) * 100)}%`;
+    $("mmCBar").style.width = `${Math.min(100, tot.carbs / Math.max(1, s.carbs_g) * 100)}%`;
+  }
+
+  function renderCategories() {
+    const cats = ["ყველა", ...Array.from(new Set(allFoods().map(f => f.category))).sort()];
+    $("catChips").innerHTML = cats.map(c =>
+      `<button class="chip ${c === selectedCat ? "active" : ""}" data-cat="${c.replace(/"/g,"&quot;")}">${c}</button>`
+    ).join("");
+    $("catChips").querySelectorAll(".chip").forEach(btn => {
+      btn.onclick = () => { selectedCat = btn.dataset.cat; renderCategories(); renderFoodList(); };
+    });
+  }
+
+  function renderFoodList() {
+    const q = $("searchInput").value.trim().toLowerCase();
+    const tokens = q ? q.split(/\s+/) : [];
+    const matches = allFoods().filter(f => {
+      if (selectedCat !== "ყველა" && f.category !== selectedCat) return false;
+      if (!tokens.length) return true;
+      const hay = `${f.name} ${f.category} ${f.aliases || ""}`.toLowerCase();
+      return tokens.every(t => hay.includes(t));
+    });
+    $("foodCount").textContent = `ნაპოვნია: ${matches.length} პროდუქტი`;
+    $("foodList").innerHTML = matches.slice(0, 140).map(f => `
+      <div class="food-item" data-id="${f.id}">
+        <div>
+          <div class="food-name">${f.custom ? "⭐ " : ""}${f.name}</div>
+          <div class="food-meta">${f.category} · ც:${f.protein} · ცხ:${f.fat} · ნ:${f.carbs}</div>
+        </div>
+        <div class="food-kcal">${f.kcal}<small>კკალ/100გ</small></div>
+      </div>
+    `).join("") || `<div class="card muted" style="text-align:center;">პროდუქტი ვერ მოიძებნა</div>`;
+    $("foodList").querySelectorAll(".food-item").forEach(el => {
+      el.onclick = () => {
+        selectedFood = allFoods().find(x => x.id === el.dataset.id);
+        openCalcSheet();
+      };
+    });
+  }
+
+  function openCalcSheet() {
+    if (!selectedFood) return;
+    $("calcSheet").style.display = "block";
+    $("selCat").textContent = selectedFood.category + (selectedFood.custom ? " · ⭐ ჩემი" : "");
+    $("selName").textContent = selectedFood.name;
+    $("calcSub").textContent = `100 გრამში: ${selectedFood.kcal} კკალ`;
+    if (selectedFood.unit_hint) {
+      $("selHint").style.display = "block";
+      $("selHint").textContent = `💡 ${selectedFood.unit_hint}`;
+    } else {
+      $("selHint").style.display = "none";
+    }
+    updateCalcPreview();
+    $("calcSheet").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function updateCalcPreview() {
+    if (!selectedFood) return;
+    const g = Math.max(0, +$("gramsInput").value || 0);
+    const factor = g / 100;
+    $("calcKcal").textContent = (selectedFood.kcal * factor).toFixed(1);
+    $("calcP").textContent = `${(selectedFood.protein * factor).toFixed(1)} გ`;
+    $("calcF").textContent = `${(selectedFood.fat * factor).toFixed(1)} გ`;
+    $("calcC").textContent = `${(selectedFood.carbs * factor).toFixed(1)} გ`;
+    $("gramPresets").querySelectorAll("button").forEach(b => {
+      b.classList.toggle("active", +b.dataset.g === g);
+    });
+  }
+
+  function addEntry(meal, name, grams, kcal, protein, fat, carbs, category="") {
+    const iso = isoDate(currentDate);
+    if (!state.logs[iso]) state.logs[iso] = [];
+    state.logs[iso].push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+      meal, name, category,
+      grams: +(+grams).toFixed(1),
+      kcal: +(+kcal).toFixed(1),
+      protein: +(+protein).toFixed(1),
+      fat: +(+fat).toFixed(1),
+      carbs: +(+carbs).toFixed(1)
+    });
+    saveState();
+    renderHeader();
+    renderLog();
+  }
+
+  function renderLog() {
+    const iso = isoDate(currentDate);
+    const waterGoal = Math.max(1, +state.settings.water_goal_ml || 2000);
+    const w = +(state.water[iso] || 0);
+    $("waterText").textContent = `${w} / ${waterGoal} მლ`;
+    $("waterFill").style.width = `${Math.min(100, w / waterGoal * 100)}%`;
+
+    const entries = state.logs[iso] || [];
+    if (!entries.length) {
+      $("logContainer").innerHTML = `<div class="muted" style="text-align:center;padding:12px;">ამ დღეს ჩანაწერები ჯერ არ არის</div>`;
+      return;
+    }
+    let html = "";
+    for (const meal of MEALS) {
+      const list = entries.filter(e => e.meal === meal);
+      if (!list.length) continue;
+      const ms = sumEntries(list);
+      html += `<div class="meal-hdr"><span>${MEAL_ICO[meal]} ${meal}</span><span>${Math.round(ms.kcal)} კკალ</span></div>`;
+      html += list.map(e => `
+        <div class="log-row">
+          <div class="log-info">
+            <div class="log-name">${e.name}</div>
+            <div class="log-sub">${e.grams} გ · ც:${e.protein} · ცხ:${e.fat} · ნ:${e.carbs}</div>
+          </div>
+          <div class="log-kcal">${Math.round(e.kcal)} კკალ</div>
+          <button class="icon-del" data-del="${e.id}">🗑</button>
+        </div>
+      `).join("");
+    }
+    $("logContainer").innerHTML = html;
+    $("logContainer").querySelectorAll("[data-del]").forEach(btn => {
+      btn.onclick = () => {
+        state.logs[iso] = (state.logs[iso] || []).filter(e => e.id !== btn.dataset.del);
+        if (!state.logs[iso].length) delete state.logs[iso];
+        saveState(); renderHeader(); renderLog(); toast("წაიშალა");
+      };
+    });
+  }
+
+  function renderStats() {
+    const rows = [];
+    for (let i = statDays - 1; i >= 0; i--) {
+      const d = new Date(currentDate);
+      d.setDate(d.getDate() - i);
+      const iso = isoDate(d);
+      const tot = sumEntries(state.logs[iso] || []);
+      rows.push({
+        label: `${d.getDate()}.${d.getMonth()+1}`,
+        kcal: tot.kcal, protein: tot.protein, water: +(state.water[iso] || 0)
+      });
+    }
+    const active = rows.filter(r => r.kcal > 0);
+    const activeW = rows.filter(r => r.water > 0);
+    $("statAvgKcal").textContent = active.length ? Math.round(active.reduce((a,r)=>a+r.kcal,0)/active.length) : "—";
+    $("statAvgP").textContent = active.length ? `${Math.round(active.reduce((a,r)=>a+r.protein,0)/active.length)}გ` : "—";
+    $("statAvgW").textContent = activeW.length ? `${Math.round(activeW.reduce((a,r)=>a+r.water,0)/activeW.length)}` : "—";
+
+    const goal = Math.max(1, +state.settings.daily_kcal || 1800);
+    const maxVal = Math.max(goal * 1.15, ...rows.map(r => r.kcal), 100);
+    const barW = statDays <= 7 ? 32 : (statDays <= 14 ? 18 : 10);
+    const gap = statDays <= 7 ? 12 : (statDays <= 14 ? 6 : 3);
+    const W = Math.max(320, rows.length * (barW + gap) + 28);
+    const H = 180;
+    const goalY = H - 24 - (goal / maxVal) * (H - 38);
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;max-width:100%;">`;
+    svg += `<line x1="10" x2="${W-10}" y1="${goalY}" y2="${goalY}" stroke="#334155" stroke-dasharray="5,4" stroke-width="1.5"/>`;
+    rows.forEach((r, idx) => {
+      const x = 14 + idx * (barW + gap);
+      const bh = (r.kcal / maxVal) * (H - 38);
+      const y = H - 24 - bh;
+      const color = r.kcal > goal ? "#FF6B4A" : "#0B6E5C";
+      svg += `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(0, bh)}" rx="4" fill="${color}"/>`;
+      if (statDays <= 14 || idx % 5 === 0 || idx === rows.length - 1) {
+        svg += `<text x="${x + barW/2}" y="${H - 7}" font-size="9" text-anchor="middle" fill="#5A746C">${r.label}</text>`;
+      }
+    });
+    svg += `</svg>`;
+    $("chartContainer").innerHTML = svg;
+  }
+
+  function renderSettings() {
+    const s = state.settings;
+    $("setKcal").value = s.daily_kcal;
+    $("setWater").value = s.water_goal_ml;
+    $("setP").value = s.protein_g;
+    $("setF").value = s.fat_g;
+    $("setC").value = s.carbs_g;
+    $("geminiKey").value = s.gemini_api_key || "";
+    $("geminiModel").value = s.gemini_model || "gemini-3.5-flash-lite";
+    $("noKeyHint").style.display = s.gemini_api_key ? "none" : "block";
+
+    $("customFoodsList").innerHTML = state.customFoods.map(f => `
+      <div class="log-row">
+        <div class="log-info">
+          <div class="log-name">⭐ ${f.name}</div>
+          <div class="log-sub">${f.kcal} კკალ / 100გ · ${f.category}</div>
+        </div>
+        <button class="icon-del" data-cfdel="${f.id}">🗑</button>
+      </div>
+    `).join("") || `<div class="muted">საკუთარი პროდუქტები ჯერ არ დაგიმატებია</div>`;
+    $("customFoodsList").querySelectorAll("[data-cfdel]").forEach(b => {
+      b.onclick = () => {
+        state.customFoods = state.customFoods.filter(f => f.id !== b.dataset.cfdel);
+        saveState(); renderSettings(); renderCategories(); renderFoodList();
+      };
+    });
+  }
+
+  // Photo compression & Gemini Vision REST call
+  function handleImageSelect(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 1100;
+        let { width, height } = img;
+        if (Math.max(width, height) > maxSide) {
+          const scale = maxSide / Math.max(width, height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width; canvas.height = height;
+        canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+        photoBase64 = dataUrl.split(",")[1];
+        $("photoPreview").src = dataUrl;
+        $("photoPreview").style.display = "block";
+        $("analyzeBtn").style.display = "inline-flex";
+        $("aiStatus").textContent = "";
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function analyzePhoto() {
+    const key = (state.settings.gemini_api_key || "").trim();
+    if (!key) { toast("ჯერ ჩასვი Gemini API Key ტაბში „მიზანი“"); return; }
+    if (!photoBase64) return;
+    const model = state.settings.gemini_model || "gemini-3.5-flash-lite";
+    $("analyzeBtn").disabled = true;
+    $("aiStatus").textContent = "⏳ AI აანალიზებს ფოტოს...";
+
+    const prompt = `შენ ხარ დიეტოლოგი. ამოიცანი საკვების ფოტოზე არსებული თითოეული პროდუქტი/კერძი ქართულ ენაზე, შეაფასე სავარაუდო გრამობა და დაითვალე კალორიები და მაკროები ამ ულუფისთვის. უპასუხე მხოლოდ JSON-ით: {"items":[{"name":"სახელი","grams":150,"kcal":250,"protein":20,"fat":8,"carbs":22,"confidence":"მაღალი|საშუალო|დაბალი"}],"notes":"მოკლე შენიშვნა"}`;
+
+    try {
+      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: photoBase64 } }] }],
+          generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+        })
+      });
+      const json = await resp.json();
+      if (!resp.ok) throw new Error(json?.error?.message || `HTTP ${resp.status}`);
+      let txt = (json.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
+      const fence = txt.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      if (fence) txt = fence[1].trim();
+      const parsed = JSON.parse(txt);
+      aiItems = (parsed.items || []).map(it => ({
+        name: String(it.name || "საკვები"),
+        base_g: Math.max(1, +it.grams || 100),
+        g: Math.max(1, +it.grams || 100),
+        base_k: Math.max(0, +it.kcal || 0),
+        base_p: Math.max(0, +it.protein || 0),
+        base_f: Math.max(0, +it.fat || 0),
+        base_c: Math.max(0, +it.carbs || 0),
+        confidence: String(it.confidence || "საშუალო")
+      }));
+      $("aiNotes").textContent = parsed.notes ? `📝 ${parsed.notes}` : "";
+      renderAiItems();
+      $("aiResultsCard").style.display = "block";
+      $("aiStatus").textContent = aiItems.length ? "✅ მზად არის! საჭიროების შემთხვევაში შეასწორე გრამობა." : "საკვები ვერ მოიძებნა.";
+    } catch (err) {
+      $("aiStatus").textContent = `❌ შეცდომა: ${err.message}`;
+    } finally {
+      $("analyzeBtn").disabled = false;
+    }
+  }
+
+  function renderAiItems() {
+    $("aiItemsList").innerHTML = aiItems.map((it, i) => {
+      const r = it.g / it.base_g;
+      return `
+        <div class="ai-item">
+          <div class="ai-item-top">
+            <div><b>${it.name}</b><div class="muted">სანდოობა: ${it.confidence}</div></div>
+            <b style="color:var(--primary);" id="aik_${i}">${Math.round(it.base_k * r)} კკალ</b>
+          </div>
+          <div class="row2" style="margin-top:6px;align-items:center;">
+            <input type="number" min="1" step="5" value="${it.g}" data-aig="${i}" />
+            <button class="btn btn-soft btn-sm" data-aiadd="${i}">➕ დამატება</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+    $("aiItemsList").querySelectorAll("[data-aig]").forEach(inp => {
+      inp.oninput = () => {
+        const i = +inp.dataset.aig;
+        aiItems[i].g = Math.max(1, +inp.value || 1);
+        const r = aiItems[i].g / aiItems[i].base_g;
+        $(`aik_${i}`).textContent = `${Math.round(aiItems[i].base_k * r)} კკალ`;
+      };
+    });
+    $("aiItemsList").querySelectorAll("[data-aiadd]").forEach(btn => {
+      btn.onclick = () => {
+        const i = +btn.dataset.aiadd;
+        const it = aiItems[i];
+        const r = it.g / it.base_g;
+        addEntry($("aiMealSelect").value, `${it.name} (AI)`, it.g, it.base_k*r, it.base_p*r, it.base_f*r, it.base_c*r, "ფოტო");
+        toast(`დაემატა: ${it.name}`);
+      };
+    });
+  }
+
+  // Event bindings
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.onclick = () => {
+      const target = btn.dataset.tab;
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${target}`));
+      if (target === "log") renderLog();
+      if (target === "stats") renderStats();
+      if (target === "settings") renderSettings();
+      if (target === "photo") $("noKeyHint").style.display = state.settings.gemini_api_key ? "none" : "block";
+    };
+  });
+
+  $("prevDayBtn").onclick = () => { currentDate.setDate(currentDate.getDate() - 1); renderHeader(); renderLog(); renderStats(); };
+  $("nextDayBtn").onclick = () => { currentDate.setDate(currentDate.getDate() + 1); renderHeader(); renderLog(); renderStats(); };
+  $("searchInput").oninput = renderFoodList;
+  $("gramsInput").oninput = updateCalcPreview;
+  $("gramPresets").querySelectorAll("button").forEach(b => {
+    b.onclick = () => { $("gramsInput").value = b.dataset.g; updateCalcPreview(); };
+  });
+  $("closeCalcBtn").onclick = () => { $("calcSheet").style.display = "none"; };
+  $("addLogBtn").onclick = () => {
+    if (!selectedFood) return;
+    const g = Math.max(1, +$("gramsInput").value || 100);
+    const f = g / 100;
+    addEntry($("mealSelect").value, selectedFood.name, g, selectedFood.kcal*f, selectedFood.protein*f, selectedFood.fat*f, selectedFood.carbs*f, selectedFood.category);
+    toast(`დაემატა: ${selectedFood.name} (${Math.round(selectedFood.kcal*f)} კკალ)`);
+  };
+
+  document.querySelectorAll("[data-water]").forEach(btn => {
+    btn.onclick = () => {
+      const iso = isoDate(currentDate);
+      if (btn.dataset.water === "reset") state.water[iso] = 0;
+      else state.water[iso] = Math.max(0, +(state.water[iso] || 0) + +btn.dataset.water);
+      saveState(); renderHeader(); renderLog();
+    };
+  });
+  $("copyPrevBtn").onclick = () => {
+    const prev = new Date(currentDate); prev.setDate(prev.getDate() - 1);
+    const src = state.logs[isoDate(prev)] || [];
+    if (!src.length) { toast("გუშინდელი დღიური ცარიელია"); return; }
+    const iso = isoDate(currentDate);
+    if (!state.logs[iso]) state.logs[iso] = [];
+    src.forEach(e => state.logs[iso].push({ ...e, id: Date.now().toString(36) + Math.random().toString(36).slice(2,6) }));
+    saveState(); renderHeader(); renderLog(); toast(`გადმოკოპირდა ${src.length} ჩანაწერი`);
+  };
+
+  $("camInput").onchange = (e) => handleImageSelect(e.target.files[0]);
+  $("galInput").onchange = (e) => handleImageSelect(e.target.files[0]);
+  $("analyzeBtn").onclick = analyzePhoto;
+  $("aiAddAllBtn").onclick = () => {
+    if (!aiItems.length) return;
+    const meal = $("aiMealSelect").value;
+    aiItems.forEach(it => {
+      const r = it.g / it.base_g;
+      addEntry(meal, `${it.name} (AI)`, it.g, it.base_k*r, it.base_p*r, it.base_f*r, it.base_c*r, "ფოტო");
+    });
+    toast("ყველა პროდუქტი დაემატა დღიურში!");
+  };
+
+  $("periodChips").querySelectorAll(".chip").forEach(c => {
+    c.onclick = () => {
+      statDays = +c.dataset.days;
+      $("periodChips").querySelectorAll(".chip").forEach(x => x.classList.toggle("active", x === c));
+      renderStats();
+    };
+  });
+  $("exportCsvBtn").onclick = () => {
+    let csv = "\ufeffთარიღი,კვება,პროდუქტი,გრამი,კკალ,ცილა,ცხიმი,ნახშირწყალი\n";
+    Object.keys(state.logs).sort().reverse().forEach(day => {
+      state.logs[day].forEach(e => {
+        csv += `"${day}","${e.meal}","${String(e.name).replace(/"/g,'""')}",${e.grams},${e.kcal},${e.protein},${e.fat},${e.carbs}\n`;
+      });
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `kaloriebi_mobile_${isoDate(new Date())}.csv`;
+    a.click();
+  };
+
+  $("calcGoalBtn").onclick = () => {
+    const sex = $("profSex").value;
+    const age = +$("profAge").value || 30;
+    const w = +$("profWeight").value || 68;
+    const h = +$("profHeight").value || 168;
+    const act = +$("profActivity").value || 1.55;
+    const delta = +$("profGoal").value || 0;
+    const bmr = sex === "მამაკაცი" ? 10*w + 6.25*h - 5*age + 5 : 10*w + 6.25*h - 5*age - 161;
+    const target = Math.max(1200, Math.round(bmr * act + delta));
+    const p = Math.round(target * 0.28 / 4);
+    const f = Math.round(target * 0.27 / 9);
+    const c = Math.round((target - p*4 - f*9) / 4);
+    Object.assign(state.settings, { daily_kcal: target, protein_g: p, fat_g: f, carbs_g: c });
+    saveState(); renderHeader(); renderSettings();
+    toast(`ახალი მიზანი: ${target} კკალ/დღეში`);
+  };
+  $("saveGoalsBtn").onclick = () => {
+    Object.assign(state.settings, {
+      daily_kcal: Math.max(1000, +$("setKcal").value || 1800),
+      water_goal_ml: Math.max(500, +$("setWater").value || 2000),
+      protein_g: Math.max(30, +$("setP").value || 120),
+      fat_g: Math.max(20, +$("setF").value || 60),
+      carbs_g: Math.max(30, +$("setC").value || 195)
+    });
+    saveState(); renderHeader(); renderLog(); toast("მიზნები შენახულია!");
+  };
+  $("saveApiBtn").onclick = () => {
+    state.settings.gemini_api_key = $("geminiKey").value.trim();
+    state.settings.gemini_model = $("geminiModel").value;
+    saveState(); renderSettings(); toast("API პარამეტრები შენახულია!");
+  };
+  $("addCustomFoodBtn").onclick = () => {
+    const name = $("cfName").value.trim();
+    if (!name) { toast("შეიყვანე პროდუქტის სახელი"); return; }
+    state.customFoods.unshift({
+      id: "cm_" + Date.now().toString(36),
+      name,
+      category: $("cfCat").value.trim() || "სხვა",
+      kcal: +$("cfKcal").value || 0,
+      protein: +$("cfP").value || 0,
+      fat: +$("cfF").value || 0,
+      carbs: +$("cfC").value || 0,
+      aliases: "", unit_hint: "", custom: true
+    });
+    $("cfName").value = "";
+    saveState(); renderSettings(); renderCategories(); renderFoodList();
+    toast(`დაემატა: ${name}`);
+  };
+
+  // Register SW when served over HTTP/HTTPS
+  if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
+  // Initial render
+  renderHeader();
+  renderCategories();
+  renderFoodList();
+  renderLog();
+  renderSettings();
+})();
+</script>
+</body>
+</html>
